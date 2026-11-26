@@ -1,6 +1,6 @@
-// Endringssøknad der søkeren sletter perioden som starter med <radstart>. Viser plan og ev. fpsak.
+// Endringssøknad der søkeren sletter perioden som starter med <radstart>, eller et datointervall dd.mm.åååå-dd.mm.åååå i kalendervisning. Viser plan og ev. fpsak.
 // Handling: slett (standard) eller HANDLING=ferie (bytter perioden ut med ferie). For samtidig uttak: HANDLING=ferie FERIE=fom-tom.
-// node run.mjs scenarier/endring-slett-periode.mjs <familienavn> <mor|far> '<radstart>' <saksnummer> [send|nosend] [ny periode: fom-tom-konto]
+// node run.mjs scenarier/endring-slett-periode.mjs <familienavn> <mor|far> '<radstart|dd.mm.åååå-dd.mm.åååå>' <saksnummer> [send|nosend] [ny periode: fom-tom-konto]
 import * as S from '../lib/soknad.mjs';
 import * as F from '../lib/fpsak.mjs';
 

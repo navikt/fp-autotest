@@ -1,5 +1,5 @@
 // Førstegangssøknad der planen endres før innsending. node run.mjs scenarier/soknad-med-plan.mjs <familie> <mor|far> [send]
-// SLETT='<radstart>,...' sletter radene (alle delperioder). NY='fom-tom-KONTO[-FORELDER[-OVERFØRINGSÅRSAK]],...' legger til perioder uten å flytte resten.
+// SLETT='<radstart|dd.mm.åååå-dd.mm.åååå>,...' sletter radene (alle delperioder), eller datointervaller i kalendervisning. NY='fom-tom-KONTO[-FORELDER[-OVERFØRINGSÅRSAK]],...' legger til perioder uten å flytte resten.
 //   FORELDER: MOR | FAR_MEDMOR | BEGGE (standard søkeren). OVERFØRINGSÅRSAK f.eks. SYKDOM_ANNEN_FORELDER, INSTITUSJONSOPPHOLD_ANNEN_FORELDER.
 // OPPSTART=<OppstartValg> på fordelingssteget (far: standard IKKE_VED_FØDSEL). Datoer dd.mm.åååå.
 import * as S from '../lib/soknad.mjs';

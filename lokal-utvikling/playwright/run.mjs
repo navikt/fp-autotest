@@ -81,12 +81,44 @@ try {
             Promise.all(åpneSider.map((p) => new Promise((resolve) => p.once('close', resolve)))),
         ]);
     };
-    skalHolde = erSynlig() && deltBrowser && process.env.HOLD !== '0' && (process.env.HOLD === '1' || Boolean(feil));
+    skalHolde = erSynlig() && deltBrowser && process.env.HOLD === '1';
+    if (feil && erSynlig() && deltBrowser && process.env.HOLD !== '0') {
+        const tekst = `PLAYWRIGHT STOPPET MED FEIL: ${feil.message ?? feil}`;
+        const sider = deltBrowser.contexts().flatMap((kontekst) => kontekst.pages()).filter((side) => !side.isClosed());
+        await Promise.all(sider.map((side) => side.evaluate((melding) => {
+            const banner = document.createElement('div');
+            banner.textContent = melding;
+            Object.assign(banner.style, {
+                position: 'fixed',
+                top: '0',
+                left: '0',
+                right: '0',
+                zIndex: '2147483647',
+                padding: '12px 16px',
+                color: 'white',
+                background: '#b00020',
+                font: 'bold 16px sans-serif',
+                pointerEvents: 'none',
+            });
+            document.body?.prepend(banner);
+        }, tekst).catch(() => {})));
+    }
     if (skalHolde) {
         if (feil) console.error(feil);
         console.log('NETTLESER ÅPEN: lukk vinduet når du er ferdig.');
         await ventPåLukking();
-    } else if (erSynlig() && deltBrowser && process.env.HOLD !== '0') {
+    } else if (feil && erSynlig() && deltBrowser && process.env.HOLD !== '0') {
+        const feilPauseSek = Number(process.env.FEILPAUSE ?? 15);
+        console.log(`NETTLESER ÅPEN i ${feilPauseSek} s ved feil (sett HOLD=1 for å holde åpent til du lukker vinduet).`);
+        if (feilPauseSek > 0) {
+            let pauseTimer;
+            await Promise.race([
+                ventPåLukking(),
+                new Promise((resolve) => { pauseTimer = setTimeout(resolve, feilPauseSek * 1000); }),
+            ]);
+            clearTimeout(pauseTimer);
+        }
+    } else if (!feil && erSynlig() && deltBrowser && process.env.HOLD !== '0') {
         const pauseSek = Number(process.env.SLUTTPAUSE ?? 10);
         if (pauseSek > 0) {
             console.log(`NETTLESER ÅPEN i ${pauseSek} s (eller til du lukker vinduet).`);

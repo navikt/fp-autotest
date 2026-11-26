@@ -49,7 +49,7 @@ Uten innstilling velger `run.mjs` automatisk modus. Den sjekker om Vite-serverne
 
 Standard kjøremodus er headless. Sett `VIS=1` eller `HEADED=1` for å åpne nettleseren synlig. Da legges det på 2 sekunder forsinkelse per Playwright-handling (`SLOWMO=2000`). Du kan overstyre forsinkelsen med `SLOWMO=<ms>`.
 
-Ved suksess holdes vinduet åpent i 10 sekunder før det lukkes automatisk (kan overstyres med `SLUTTPAUSE=<sek>`), med mindre du setter `HOLD=1`. Ved feil holdes vinduet åpent til du lukker det. Sett `HOLD=0` for å lukke vinduet umiddelbart ved både suksess og feil.
+Ved suksess holdes vinduet åpent i 10 sekunder før det lukkes automatisk (kan overstyres med `SLUTTPAUSE=<sek>`), med mindre du setter `HOLD=1`. Ved feil vises et tydelig feilbanner øverst i nettleseren, og vinduet holdes åpent i 15 sekunder. Overstyr pausen med `FEILPAUSE=<sek>`, sett `HOLD=1` for å holde vinduet åpent til du lukker det, eller `HOLD=0` for å lukke det umiddelbart ved både suksess og feil.
 
 ```bash
 OKT=B1 VIS=1 node run.mjs scenarier/ny-soknad.mjs B1 mor
@@ -109,7 +109,7 @@ Unngå hardkodede pauser (`waitForTimeout`, `setTimeout`) og `waitForLoadState('
 
 Bruk i stedet:
 
-- **Kalender som standardvisning**: Hjelperne i `lib/soknad.mjs` (`leggTilPeriode`, `leggTilFerie`, `leggTilUtsettelse`, `leggTilPause`, samt `slettPeriode` når dato oppgis) bruker kalendervisningen som standard (slik de fleste brukere gjør i produksjon). For direkte kalenderoperasjoner finnes også `velgDatoerIKalender()`, `velgEnkeltdagerIKalender()`, `slettDagerIKalender()`, `fjernAlt()` og `kalenderDagFarge()`. Sett `VISNING=liste` (eller `{ visning: 'liste' }`) hvis du spesifikt vil teste listevisningen. `planSomTekst()` bytter tilbake til kalendervisningen etter utlesing.
+- **Kalender som standardvisning**: Hjelperne i `lib/soknad.mjs` (`leggTilPeriode`, `leggTilFerie`, `leggTilUtsettelse`, `leggTilPause`, samt `slettPeriode` når dato oppgis) bruker kalendervisningen som standard (slik de fleste brukere gjør i produksjon). `slettPeriode` og `endreTilFerie`, samt scenariene `endring-slett-periode.mjs` og `soknad-med-plan.mjs`, støtter datointervall (`dd.mm.åååå-dd.mm.åååå`) i kalendervisningen og radstart i listevisningen. Månedsnavn normaliseres i listevisningen. For direkte kalenderoperasjoner finnes også `velgDatoerIKalender()`, `velgEnkeltdagerIKalender()`, `slettDagerIKalender()`, `fjernAlt()` og `kalenderDagFarge()`. Sett `VISNING=liste` (eller `{ visning: 'liste' }`) hvis du spesifikt vil teste listevisningen. `planSomTekst()` bytter tilbake til kalendervisningen etter utlesing.
 - **UI-endringer i søknad og oversikt**: stol på Playwrights innebygde auto-waiting på `click`/`fill`/`check`, eller vent på det konkrete elementet som dukker opp eller forsvinner (`locator.waitFor()`, `state: 'hidden'` på dialoger og `.navds-loader, .aksel-loader, [aria-busy="true"]`).
 - **Valgfrie felt og knapper**: sjekk `if (await loc.count())` før `.check()`/`.click()` med `.catch()`. Uten `.count()`-sjekk venter Playwright i hele standard-timeouten (10 sekunder) i stillhet når elementet ikke finnes.
 - **Oppdatere siden i fpsak**: bruk `F.lastPåNytt(p)` fremfor `p.reload()`.

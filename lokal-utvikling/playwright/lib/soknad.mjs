@@ -282,6 +282,91 @@ function parseDato(s) {
     throw new Error(`Ukjent datoformat: ${s} (forventet dd.mm.åååå eller åååå-mm-dd)`);
 }
 
+function parseDatoIntervall(s) {
+    const tekst = String(s).trim();
+    const norsk = /^(\d{1,2}\.\d{1,2}\.\d{4})\s*[-–]\s*(\d{1,2}\.\d{1,2}\.\d{4})$/.exec(tekst);
+    if (norsk) return { fom: norsk[1], tom: norsk[2] };
+    const iso = /^(\d{4}-\d{1,2}-\d{1,2})\s*[-–]\s*(\d{4}-\d{1,2}-\d{1,2})$/.exec(tekst);
+    return iso ? { fom: iso[1], tom: iso[2] } : null;
+}
+
+const MÅNEDER = [
+    ['jan', 'januar'],
+    ['feb', 'februar'],
+    ['mars'],
+    ['apr', 'april'],
+    ['mai'],
+    ['jun', 'juni'],
+    ['jul', 'juli'],
+    ['aug', 'august'],
+    ['sep', 'september'],
+    ['okt', 'oktober'],
+    ['nov', 'november'],
+    ['des', 'desember'],
+];
+
+function regexEscape(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function finnRadMønster(fra) {
+    const tekst = String(fra).trim();
+    const norskDato = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(tekst);
+    const isoDato = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(tekst);
+    if (norskDato || isoDato) {
+        const dag = Number(norskDato ? norskDato[1] : isoDato[3]);
+        const måned = Number(norskDato ? norskDato[2] : isoDato[2]) - 1;
+        const år = Number(norskDato ? norskDato[3] : isoDato[1]);
+        const årToSiffer = String(år).slice(-2);
+        const månedRegex = MÅNEDER[måned]?.map((navn) => `${navn}\\.?`).join('|');
+        if (!månedRegex) throw new Error(`Ukjent måned i dato: ${fra}`);
+        return new RegExp(`^0?${dag}\\.?\\s*(?:${månedRegex})\\s+(?:${årToSiffer}|${år})\\b`, 'i');
+    }
+
+    const varianter = MÅNEDER.flatMap((navn, index) => navn.map((variant) => ({ variant, index })))
+        .sort((a, b) => b.variant.length - a.variant.length);
+    let mønster = '';
+    let posisjon = 0;
+    while (posisjon < tekst.length) {
+        const treff = varianter.find(({ variant }) => {
+            const del = tekst.slice(posisjon, posisjon + variant.length).toLocaleLowerCase('nb-NO');
+            const før = posisjon === 0 || !/[\p{L}]/u.test(tekst[posisjon - 1]);
+            const etter = !/[\p{L}]/u.test(tekst[posisjon + variant.length] ?? '');
+            return før && etter && del === variant;
+        });
+        if (!treff) {
+            mønster += regexEscape(tekst[posisjon]);
+            posisjon++;
+            continue;
+        }
+        const navn = MÅNEDER[treff.index].map((variant) => `${variant}\\.?`).join('|');
+        mønster += `(?:${navn})`;
+        posisjon += treff.variant.length;
+        if (tekst[posisjon] === '.') posisjon++;
+    }
+    return new RegExp(`^${mønster}`, 'i');
+}
+
+async function finnRadKnapp(p, fra) {
+    const mønster = finnRadMønster(fra);
+    const knapp = p.getByRole('button', { name: mønster }).first();
+    try {
+        await knapp.waitFor({ timeout: 3000 });
+        return knapp;
+    } catch {
+        const datoTekst = /(?:\d{1,2}\.\s*(?:jan\.?|januar|feb\.?|februar|mars|apr\.?|april|mai|jun\.?|juni|jul\.?|juli|aug\.?|august|sep\.?|september|okt\.?|oktober|nov\.?|november|des\.?|desember)\s+\d{2,4}|\d{1,2}\.\d{1,2}\.\d{4}|\d{4}-\d{1,2}-\d{1,2})/i;
+        let rader = [];
+        try {
+            const tekster = await p.locator('#app button').allInnerTexts();
+            rader = tekster.map((s) => s.trim().replace(/\s*\n+\s*/g, ' / ')).filter((s) => datoTekst.test(s));
+            if (!rader.length) rader = [(await planSomTekst(p)).split(' / ').filter((s) => datoTekst.test(s)).join(' | ')].filter(Boolean);
+        } catch {
+            // Behold feilen med manglende rad selv om planen ikke kan leses nå.
+        }
+        throw new Error(`Fant ikke rad som starter med "${fra}". Tilgjengelige rader: ${rader.join(' | ') || 'ingen'}`);
+    }
+}
+
 function tilUkedag(d, retning) {
     const kopi = new Date(d.getTime());
     const dag = kopi.getUTCDay(); // 0 = søn, 6 = lør
@@ -346,6 +431,7 @@ export async function velgDatoerIKalender(p, fom, tom) {
     }
     const d1 = tilUkedag(parseDato(fom), 1);
     const d2 = tilUkedag(parseDato(tom), -1);
+    if (d1.getTime() > d2.getTime()) throw new Error(`Datointervallet ${fom}–${tom} inneholder ingen ukedager`);
     const m1 = await finnMånedIKalender(p, d1.getUTCFullYear(), d1.getUTCMonth());
     await m1.locator(`[data-testid^="day:${d1.getUTCDate()};"]`).click();
     if (d1.getTime() !== d2.getTime()) {
@@ -571,7 +657,18 @@ export async function leggTilPause(p, { fom, tom, morsAktivitet = 'Arbeid', flyt
 }
 
 // Periode uten foreldrepenger («Legge til periode uten foreldrepenger»).
-export async function leggTilOpphold(p, { fom, tom, flytt = false }) {
+export async function leggTilOpphold(p, { fom, tom, flytt = false, visning }) {
+    if (brukKalender(visning)) {
+        await velgDatoerIKalender(p, fom, tom);
+        const knapp = p.getByRole('button', { name: /uten foreldrepenger/i }).first();
+        await knapp.waitFor({ timeout: 1000 }).catch(() => {});
+        if (await knapp.isVisible().catch(() => false)) {
+            await knapp.click();
+            await flyttResten(p, flytt);
+            return;
+        }
+        // Kalenderen tilbyr ikke opphold for disse datoene, bruk liste-skjemaet.
+    }
     await åpneLeggTil(p, fom, tom);
     await p.getByLabel('Legge til periode uten foreldrepenger').check();
     await ferdig(p);
@@ -631,12 +728,14 @@ export async function slettDagerIKalender(p, fom, tom = fom, { velg } = {}) {
 // Sletter periode. Hvis `tom` oppgis eller `fra` er dato ('dd.mm.åååå' / 'åååå-mm-dd'), slettes direkte i kalenderen.
 // Ellers slettes raden i listevisningen hvis radtekst starter med `fra` (f.eks. '24. nov. 26').
 export async function slettPeriode(p, fra, { tom, velg, visning } = {}) {
+    const tomOppgitt = tom !== undefined;
+    const intervall = tomOppgitt ? null : parseDatoIntervall(fra);
     const erDato = /^(\d{1,2}\.\d{1,2}\.\d{4}|\d{4}-\d{1,2}-\d{1,2})$/.test(String(fra).trim());
-    if (brukKalender(visning) && (tom || erDato)) {
-        return slettDagerIKalender(p, fra, tom ?? fra, { velg });
+    if (brukKalender(visning) && (intervall || tomOppgitt || erDato)) {
+        return slettDagerIKalender(p, intervall?.fom ?? fra, tom ?? intervall?.tom ?? fra, { velg });
     }
     await visListe(p);
-    await p.getByRole('button', { name: new RegExp(`^${fra.replace(/\./g, '\\.')}`) }).first().click();
+    await (await finnRadKnapp(p, intervall?.fom ?? fra)).click();
     const slett = p.getByRole('button', { name: 'Slett', exact: true }).first();
     await slett.waitFor({ timeout: 3000 }).catch(() => {});
     await slett.click();
@@ -688,7 +787,7 @@ export async function erstattMedFerie(p, fra, { fom, tom, forelder }) {
 // Raden må ha én delperiode. flytt: true velger «Endre og flytt resten av planen».
 export async function endrePeriode(p, fra, { fom, tom, flytt = false }) {
     await visListe(p);
-    await p.getByRole('button', { name: new RegExp(`^${fra.replace(/\./g, '\\.')}`) }).first().click();
+    await (await finnRadKnapp(p, fra)).click();
     const endre = p.getByRole('button', { name: 'Endre', exact: true }).first();
     await endre.waitFor({ timeout: 3000 }).catch(() => {});
     await endre.click();
@@ -720,9 +819,11 @@ export async function endrePeriode(p, fra, { fom, tom, flytt = false }) {
 }
 
 // Åpner raden som starter med `fra`, klikker «Endre» og gjør perioden om til ferie.
-export async function endreTilFerie(p, fra) {
+export async function endreTilFerie(p, fra, { visning } = {}) {
+    const intervall = parseDatoIntervall(fra);
+    if (brukKalender(visning) && intervall) return leggTilFerie(p, { ...intervall, flytt: false, visning });
     await visListe(p);
-    await p.getByRole('button', { name: new RegExp(`^${fra.replace(/\./g, '\\.')}`) }).first().click();
+    await (await finnRadKnapp(p, intervall?.fom ?? fra)).click();
     const endre = p.getByRole('button', { name: 'Endre', exact: true }).first();
     await endre.waitFor({ timeout: 3000 }).catch(() => {});
     await endre.click();

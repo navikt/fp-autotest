@@ -265,14 +265,19 @@ export async function loggInnFpsak(page, saksnummer, bruker = 'Sara Saksbehandle
     const url = `http://localhost:9000/fagsak/${saksnummer}/`;
     await sjekkPort('http://localhost:9000', 'fpsak');
     return medDokumentFeil(page, (async () => {
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
         const brukerLoc = page.getByText(bruker).first();
         const klarLoc = page.getByText(/Behandlingsstatus|Velg behandling/).first();
-        await Promise.race([brukerLoc.waitFor({ timeout: 20000 }), klarLoc.waitFor({ timeout: 20000 })]);
-        if (await page.getByText(bruker).count()) {
-            // VTP-siden kan ha et lag over seg mens den laster. Da prøver vi igjen med force.
-            await page.getByText(bruker).click({ timeout: 5000 }).catch(() => page.getByText(bruker).click({ force: true }));
-            await page.waitForURL(/fagsak/);
+        const slippLås = await taInnloggingslås();
+        try {
+            await page.goto(url, { waitUntil: 'domcontentloaded' });
+            await Promise.race([brukerLoc.waitFor({ timeout: 20000 }), klarLoc.waitFor({ timeout: 20000 })]);
+            if (await page.getByText(bruker).count()) {
+                // VTP-siden kan ha et lag over seg mens den laster. Da prøver vi igjen med force.
+                await page.getByText(bruker).click({ timeout: 5000 }).catch(() => page.getByText(bruker).click({ force: true }));
+                await page.waitForURL(/fagsak/);
+            }
+        } finally {
+            slippLås();
         }
         await klarLoc.waitFor({ timeout: 20000 });
         await page.locator('.navds-loader, .aksel-loader, [aria-busy="true"]').first().waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
