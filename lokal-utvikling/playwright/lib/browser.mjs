@@ -261,19 +261,26 @@ export async function loggInnSelvbetjening(page, app, fnr, { vite = true } = {})
 }
 
 // fpsak-frontend via Entra ID i VTP.
+// Dokumenttittelen skiller sidene: fpsak har en fast <title> i index.html, mens VTP-siden «Velg bruker» har en annen.
+// Ikke let etter brukernavnet på siden: det står også i fpsak-headeren, og temaer (f.eks. juletemaet) endrer hvordan det vises.
+const FPSAK_TITTEL = 'Foreldrepengeløsningen';
+
 export async function loggInnFpsak(page, saksnummer, bruker = 'Sara Saksbehandler') {
     const url = `http://localhost:9000/fagsak/${saksnummer}/`;
     await sjekkPort('http://localhost:9000', 'fpsak');
     return medDokumentFeil(page, (async () => {
-        const brukerLoc = page.getByText(bruker).first();
         const klarLoc = page.getByText(/Behandlingsstatus|Velg behandling/).first();
         const slippLås = await taInnloggingslås();
         try {
             await page.goto(url, { waitUntil: 'domcontentloaded' });
-            await Promise.race([brukerLoc.waitFor({ timeout: 20000 }), klarLoc.waitFor({ timeout: 20000 })]);
-            if (await page.getByText(bruker).count()) {
-                // VTP-siden kan ha et lag over seg mens den laster. Da prøver vi igjen med force.
-                await page.getByText(bruker).click({ timeout: 5000 }).catch(() => page.getByText(bruker).click({ force: true }));
+            if ((await page.title()) !== FPSAK_TITTEL) {
+                // VTP-siden har én lenke per bruker til /oauth2/callback.
+                const brukerLenke = page.locator('a[href*="/oauth2/callback"]').filter({ hasText: bruker }).first();
+                await brukerLenke.waitFor({ timeout: 20000 }).catch(async (e) => {
+                    const tittel = await page.title().catch(() => '?');
+                    throw new Error(`Fant verken fpsak (tittel «${FPSAK_TITTEL}») eller VTP-brukeren «${bruker}» på ${page.url().split('?')[0]} (tittel «${tittel}»): ${e.message}`);
+                });
+                await brukerLenke.click();
                 await page.waitForURL(/fagsak/);
             }
         } finally {
