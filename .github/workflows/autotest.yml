@@ -98,7 +98,7 @@ jobs:
           if [[ "$TEST_SUITE" == 'fptilbake' ]]; then
             mvn test -e --batch-mode -Djuipter.parallelism="$PARALLELLITET" -P loggfeil -DikkeSjekkLengdeAvContainer=fpdokgen,fpoppdrag
           elif [[ "$TEST_SUITE" == 'verdikjede' ]]; then
-            mvn test -e --batch-mode -Djuipter.parallelism="$PARALLELLITET" -P logger -DikkeSjekkLengdeAvContainer=fpdokgen
+            mvn test -e --batch-mode -Djuipter.parallelism="$PARALLELLITET" -P logger -DikkeSjekkLengdeAvContainer=fpdokgen,fpoppdrag
           elif [[ "$TEST_SUITE" == 'fplos' ]]; then
             mvn test -e --batch-mode -Djuipter.parallelism="$PARALLELLITET" -P logger -DikkeSjekkLengdeAvContainer=fpdokgen,fpoppdrag
           elif [[ "$TEST_SUITE" == 'fpsak' ]]; then
