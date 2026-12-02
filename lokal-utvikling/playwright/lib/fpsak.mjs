@@ -174,8 +174,8 @@ export async function ventPåBehandling(p, type = 'Revurdering', { nr = 0, uendr
                 if (avbrutt) throw feilFra418;
                 const vent = api?.påVent ? [api.venteårsak ?? 'på vent', api.frist && `til ${api.frist}`].filter(Boolean).join(' ') : null;
                 // Siden kan allerede stå klar til vedtak fra en tidligere innlasting. Ikke last den på nytt før vi returnerer.
-                if (første && !vent && s.kanFatte) return { status: s, api, grunn: 'fatte' };
-                if (første && !vent && godkjenning) return { status: s, api, grunn: 'godkjenning' };
+                if (første && api && !vent && s.kanFatte) return { status: s, api, grunn: 'fatte' };
+                if (første && api && !vent && godkjenning) return { status: s, api, grunn: 'godkjenning' };
                 første = false;
                 const synkroniser = async () => {
                     if (!polletSidenSidelast) return s;
@@ -183,20 +183,13 @@ export async function ventPåBehandling(p, type = 'Revurdering', { nr = 0, uendr
                     await velgBehandling(p, type, { nr });
                     return status(p);
                 };
-                if (api?.status === 'AVSLU' || (!api && s && /Avsluttet/.test(s.behandling ?? ''))) return { status: await synkroniser(), api, grunn: 'avsluttet' };
+                if (api?.status === 'AVSLU') return { status: await synkroniser(), api, grunn: 'avsluttet' };
                 if (!vent && api?.aksjonspunkt.length > 0) {
                     s = await synkroniser();
                     godkjenning = await p.getByRole('button', { name: 'Til godkjenning' }).count();
                     if (s.kanFatte) return { status: s, api, grunn: 'fatte' };
                     if (godkjenning) return { status: s, api, grunn: 'godkjenning' };
                     return { status: s, api, grunn: 'aksjonspunkt' };
-                }
-                if (!api) {
-                    s = await synkroniser();
-                    godkjenning = await p.getByRole('button', { name: 'Til godkjenning' }).count();
-                    if (/Avsluttet/.test(s.behandling ?? '')) return { status: s, api, grunn: 'avsluttet' };
-                    if (!vent && s.kanFatte) return { status: s, api, grunn: 'fatte' };
-                    if (!vent && godkjenning) return { status: s, api, grunn: 'godkjenning' };
                 }
                 const nå = JSON.stringify(api ?? s);
                 if (vent && nå !== forrige) console.log('VENTER', vent);
