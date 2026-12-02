@@ -3,6 +3,10 @@
 # Bruk: OKT=<økt> scripts/stopp-familie.sh <navn>
 set -euo pipefail
 source "$(dirname "$0")/felles.sh"
+if [[ $# -lt 1 ]]; then
+  echo "Bruk: OKT=<økt> scripts/stopp-familie.sh <navn>" >&2
+  exit 1
+fi
 NAVN=$1
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 

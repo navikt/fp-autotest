@@ -34,6 +34,21 @@ export async function status(p) {
     };
 }
 
+async function hentFpsakJson(p, url) {
+    const resp = await p.request.get(url);
+    if (!resp.ok()) {
+        const status = resp.status();
+        const tekst = (await resp.text().catch(() => '')).slice(0, 200);
+        const årsak = status === 401 || status === 403
+            ? 'manglende innlogging eller proxy-/sandbox-blokkering'
+            : status >= 500
+              ? 'feil i fpsak-backend'
+              : 'uventet feil fra fpsak-API-et';
+        throw new Error(`fpsak-API svarte HTTP ${status} for ${url}: ${årsak}. Svar: ${tekst}`);
+    }
+    return resp.json();
+}
+
 // Behandlingen fra fpsak-API-et, samme kall som fpsak-frontend: { uuid, status (UTRED, OPPRE, FVED, AVSLU ...), påVent, venteårsak,
 // frist, aksjonspunkt } der aksjonspunkt er de åpne (status OPPR) med kode og tekst fra siden når den finnes.
 // Siden må vise saken (fagsak/<saksnummer>). nr velger blant flere av samme type, nyeste først.
@@ -42,25 +57,11 @@ export async function behandlingFraApi(p, type = 'Revurdering', { nr = 0 } = {})
     const { origin, pathname } = new URL(p.url());
     const sak = pathname.match(/fagsak\/(\d+)/)?.[1];
     if (!sak) throw new Error(`Siden viser ikke en sak: ${pathname}`);
-    const hentJson = async (url) => {
-        const resp = await p.request.get(url);
-        if (!resp.ok()) {
-            const status = resp.status();
-            const tekst = (await resp.text().catch(() => '')).slice(0, 200);
-            const årsak = status === 401 || status === 403
-                ? 'manglende innlogging eller proxy-/sandbox-blokkering'
-                : status >= 500
-                  ? 'feil i fpsak-backend'
-                  : 'uventet feil fra fpsak-API-et';
-            throw new Error(`fpsak-API svarte HTTP ${status} for ${url}: ${årsak}. Svar: ${tekst}`);
-        }
-        return resp.json();
-    };
-    const full = await hentJson(`${origin}/fpsak/api/fagsak/full?saksnummer=${sak}`);
+    const full = await hentFpsakJson(p, `${origin}/fpsak/api/fagsak/full?saksnummer=${sak}`);
     const kode = type === 'Førstegangsbehandling' ? 'BT-002' : 'BT-004';
     const valgt = full.behandlinger.filter((b) => b.type === kode).sort((x, y) => String(y.opprettet).localeCompare(String(x.opprettet)))[nr];
     if (!valgt) return null;
-    const b = await hentJson(`${origin}/fpsak/api/behandling?uuid=${valgt.uuid}`);
+    const b = await hentFpsakJson(p, `${origin}/fpsak/api/behandling?uuid=${valgt.uuid}`);
     return {
         uuid: valgt.uuid,
         status: b.status,
@@ -77,14 +78,15 @@ export async function behandlingFraApi(p, type = 'Revurdering', { nr = 0 } = {})
 export async function uttakFraApi(p, type = 'Revurdering', { nr = 0 } = {}) {
     const { origin, pathname } = new URL(p.url());
     const sak = pathname.match(/fagsak\/(\d+)/)?.[1];
-    const full = await (await p.request.get(`${origin}/fpsak/api/fagsak/full?saksnummer=${sak}`)).json();
+    if (!sak) throw new Error(`Siden viser ikke en sak: ${pathname}`);
+    const full = await hentFpsakJson(p, `${origin}/fpsak/api/fagsak/full?saksnummer=${sak}`);
     const kode = (x) => (x && typeof x === 'object' ? x.kode : x);
     const sorter = (bt) => full.behandlinger.filter((b) => kode(b.type) === bt).sort((x, y) => String(y.opprettet).localeCompare(String(x.opprettet)));
     let b = sorter(type === 'Førstegangsbehandling' ? 'BT-002' : 'BT-004')[nr];
     let valgtType = type;
     if (!b) [b, valgtType] = [sorter('BT-002')[0], 'Førstegangsbehandling'];
-    const beh = await (await p.request.get(`${origin}/fpsak/api/behandling?uuid=${b.uuid}`)).json();
-    const dto = await (await p.request.get(`${origin}/fpsak/api/behandling/uttak/resultat-perioder?uuid=${b.uuid}`)).json();
+    const beh = await hentFpsakJson(p, `${origin}/fpsak/api/behandling?uuid=${b.uuid}`);
+    const dto = await hentFpsakJson(p, `${origin}/fpsak/api/behandling/uttak/resultat-perioder?uuid=${b.uuid}`);
     const tekst = (x) => {
         const akt = x.aktiviteter ?? [];
         const konto = [...new Set(akt.map((a) => kode(a.stønadskontoType)).filter(Boolean))].join('+') || '-';

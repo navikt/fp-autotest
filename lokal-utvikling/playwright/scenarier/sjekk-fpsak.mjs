@@ -11,7 +11,7 @@ export default async ({ fpsak, args }) => {
         if (r.url().includes('/behandling/uttak/resultat-perioder')) resultatUrl = r.url();
     });
     await F.lastPåNytt(p);
-    await F.velgBehandling(p, 'Revurdering', { nr: Number(process.env.BEHANDLING_NR ?? 0) });
+    await F.velgBehandling(p, process.env.BEHANDLING ?? 'Revurdering', { nr: Number(process.env.BEHANDLING_NR ?? 0) });
     console.log('FPSAK', JSON.stringify(await F.status(p)));
     console.log('UTTAK', await F.uttak(p));
     console.log('UTTAKSPERIODER', JSON.stringify(await F.uttakPerioder(p)));

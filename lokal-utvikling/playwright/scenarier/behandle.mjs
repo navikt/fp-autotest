@@ -5,16 +5,17 @@
 import * as F from '../lib/fpsak.mjs';
 
 export default async ({ fpsak, args }) => {
+    const type = process.env.BEHANDLING ?? 'Revurdering';
     if (process.env.TIL_VEDTAK === '1') {
         for (const sak of args) {
-            const r = await F.behandleTilVedtak(fpsak, sak, { type: process.env.BEHANDLING ?? 'Revurdering' });
+            const r = await F.behandleTilVedtak(fpsak, sak, { type });
             console.log(sak, 'RESULTAT', r?.grunn, JSON.stringify(r?.status));
         }
         return;
     }
     for (const sak of args) {
         const p = await fpsak(sak);
-        await F.velgBehandling(p, 'Revurdering');
+        await F.velgBehandling(p, type);
         let s = await F.status(p);
         console.log(sak, 'FØR  ', JSON.stringify(s));
         if (s.aksjonspunkt.some((a) => a.startsWith('Vurder faresignalene'))) {
@@ -31,7 +32,7 @@ export default async ({ fpsak, args }) => {
         else if (await p.getByRole('button', { name: 'Til godkjenning' }).count()) {
             await F.tilGodkjenning(p);
             const b = await fpsak(sak, { bruker: 'Birger Beslutter' });
-            await F.velgBehandling(b, 'Revurdering');
+            await F.velgBehandling(b, type);
             await F.godkjennVedtak(b);
         }
         await F.lastPåNytt(p);

@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Sender fødselshendelse fra PDL (via VTP) for en familie laget med scripts/familie.sh.
 # Bruk: OKT=<økt> scripts/fodselshendelse.sh <navn> <yyyy-mm-dd>
-#   fpsak oppretter revurdering (RE_HENDELSE_FØDSEL) på saker for mor og far. Fødselsnummer skrives ikke ut.
+#   fpsak oppretter revurdering (RE_HENDELSE_FØDSEL) på saker for mor og far.
 set -euo pipefail
 source "$(dirname "$0")/felles.sh"
+if [[ $# -lt 2 ]]; then
+  echo "Bruk: OKT=<økt> scripts/fodselshendelse.sh <navn> <yyyy-mm-dd>" >&2
+  exit 1
+fi
 NAVN=$1; DATO=$2
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 if ! gyldig_navn "$NAVN"; then

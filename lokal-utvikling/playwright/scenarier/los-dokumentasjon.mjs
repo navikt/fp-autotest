@@ -5,7 +5,7 @@ import * as F from '../lib/fpsak.mjs';
 export default async ({ fpsak, args }) => {
     const [sak, vurdering = 'Godkjent'] = args;
     const p = await fpsak(sak);
-    await F.velgBehandling(p, 'Revurdering');
+    await F.velgBehandling(p, process.env.BEHANDLING ?? 'Revurdering');
     console.log(sak, 'FØR  ', JSON.stringify(await F.status(p)));
     if ((await F.status(p)).aksjonspunkt.some((a) => a.startsWith('Kontroller dokumentasjon'))) {
         await F.kontrollerDokumentasjon(p, { vurdering });

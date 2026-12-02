@@ -1,4 +1,5 @@
 // Foreldrepengesøknaden: fyll ut med standardsvar, rediger planen og send. Velgere er hentet fra appen per nov. 2026.
+import { fileURLToPath } from 'node:url';
 import { tekstlinjer } from './browser.mjs';
 
 const app = (p) => p.locator('#app');
@@ -242,7 +243,7 @@ export async function fyllUt(p, opt = {}) {
 }
 
 // Laster opp lib/vedlegg.pdf i hvert filfelt på steget som ikke har fått fil ennå. Filfelt finnes på dokumentasjonsstegene.
-const VEDLEGG = new URL('./vedlegg.pdf', import.meta.url).pathname;
+const VEDLEGG = fileURLToPath(new URL('./vedlegg.pdf', import.meta.url));
 async function lastOppVedlegg(p) {
     const filer = app(p).locator('input[type=file]');
     for (let i = 0; i < (await filer.count()); i++) {

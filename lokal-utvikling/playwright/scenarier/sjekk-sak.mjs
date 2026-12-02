@@ -10,6 +10,6 @@ export default async ({ som, fpsak, familie, args }) => {
     console.log('OVERSIKT', JSON.stringify(await O.sak(p, saksnummer), null, 1));
 
     const fs = await fpsak(saksnummer);
-    await F.velgBehandling(fs, 'Revurdering');
+    await F.velgBehandling(fs, process.env.BEHANDLING ?? 'Revurdering');
     console.log('FPSAK', JSON.stringify(await F.status(fs)));
 };

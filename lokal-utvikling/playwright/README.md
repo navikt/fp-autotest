@@ -75,15 +75,21 @@ Kjør et scenario med `OKT=<økt> node run.mjs scenarier/<scenario>.mjs <argumen
 | Scenario | Bruk |
 |---|---|
 | `ny-soknad.mjs` | Sender en førstegangssøknad med standardplan. |
+| `ny-soknad-ferie.mjs` | Sender førstegangssøknad fra mor med ferie i planen (`mk`, `fp`, `to` eller `mellom`). |
 | `soknad-med-plan.mjs` | Sender førstegangssøknad der planen endres før innsending (`SLETT`/`NY`). |
 | `endring-legg-til.mjs` | Sender endringssøknad som legger til en periode i planen. |
 | `endring-legg-til-ferie.mjs` | Legger til en ferieperiode i planen i en endringssøknad. |
 | `endring-slett-periode.mjs` | Sender endringssøknad som sletter en periode eller bytter den ut med ferie. |
 | `behandle.mjs` | Behandler saken og fatter vedtak. |
+| `gjenoppta-behandling.mjs` | Gjenopptar en behandling som står på vent. |
 | `los-dokumentasjon.mjs` | Løser aksjonspunktet «Kontroller dokumentasjon». |
 | `los-uttak.mjs` | Løser uttaksaksjonspunkt og godkjenner uttaket. |
 | `sjekk-sak.mjs` | Viser oversikt og status i fpsak. |
 | `sjekk-fpsak.mjs` | Viser status og uttak i fpsak. |
+| `sjekk-behandlinger.mjs` | Lister behandlingene i saken med status, vent og åpne aksjonspunkt. |
+| `finn-saksnummer.mjs` | Finner saksnummeret til en forelder via oversikten. |
+| `apne-soknad.mjs` | Logger inn og åpner søknaden uten å fylle ut noe. Brukes med `VIS=1 HOLD=1`. |
+| `apne-fpsak.mjs` | Åpner saken i fpsak uten å endre noe. Brukes med `VIS=1 HOLD=1`. |
 | `uttak-api.mjs` | Viser uttaket fra fpsak-API-et per periode. |
 | `dump-steg.mjs` | Viser tekst og felt på et søknadssteg. |
 | `dump-fpsak.mjs` | Viser tekst og felt i fpsak. |
@@ -92,7 +98,7 @@ Kjør et scenario med `OKT=<økt> node run.mjs scenarier/<scenario>.mjs <argumen
 
 Ikke lag engangsskript i midlertidige mapper. Gjenbruk `lib/` og legg egne scenarier i `scenarier/lokalt/`. Mappa er git-ignorert.
 
-Se etter et scenario du kan gjenbruke eller tilpasse i `scenarier/` og `scenarier/lokalt/` før du skriver et nytt. Lokale scenarier oppdateres ikke når frontend endres, så sjekk at de fortsatt virker. Gi nye scenarier et beskrivende filnavn og en kommentar på første linje om hva de gjør, slik at de er lette å finne neste gang. Et scenario som er nyttig for flere, kan flyttes til `scenarier/` med en PR.
+Se etter et scenario du kan gjenbruke eller tilpasse i `scenarier/` og `scenarier/lokalt/` (hvis mappa finnes) før du skriver et nytt. Lokale scenarier oppdateres ikke når frontend endres, så sjekk at de fortsatt virker. Gi nye scenarier et beskrivende filnavn og en kommentar på første linje om hva de gjør, slik at de er lette å finne neste gang. Et scenario som er nyttig for flere, kan flyttes til `scenarier/` med en PR.
 
 Et scenario kan for eksempel sende en søknad slik:
 

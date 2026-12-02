@@ -173,9 +173,8 @@ export const APPER = {
 
 const APP_KLAR = '#app :is(h1,h2,button,input)';
 
-// VTP lagrer nonce fra ID-porten i én felles plass, så samtidige innlogginger overskriver hverandre
-// (se «Kjente fallgruver» i README.md). Låsen slipper én innlogging gjennom om gangen på tvers av prosesser,
-// fra skjemaet åpnes til Wonderwall har vekslet koden i callbacken.
+// VTP lagrer nonce fra ID-porten på én felles plass, så samtidige innlogginger overskriver hverandre.
+// Låsen slipper én innlogging gjennom om gangen på tvers av prosesser, fra skjemaet åpnes til Wonderwall har vekslet koden i callbacken.
 const INNLOGGING_LÅS = path.join(STATE_ROOT, '.innlogging-lock');
 
 function låsErForeldet() {

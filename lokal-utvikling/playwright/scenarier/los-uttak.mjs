@@ -7,8 +7,9 @@ import * as F from '../lib/fpsak.mjs';
 export default async ({ fpsak, args }) => {
     const [sak, konto = 'Foreldrepenger', årsak = 'dager uten aktivitetskrav', ikke] = args;
     const oppfylt = ikke !== 'ikke-oppfylt';
+    const type = process.env.BEHANDLING ?? 'Revurdering';
     const p = await fpsak(sak);
-    await F.velgBehandling(p, 'Revurdering');
+    await F.velgBehandling(p, type);
     let s = await F.status(p);
     console.log(sak, 'FØR  ', JSON.stringify(s));
     if (s.aksjonspunkt.some((a) => a.startsWith('Ikke gyldig grunn'))) {
@@ -17,7 +18,7 @@ export default async ({ fpsak, args }) => {
     }
     if (await p.getByRole('button', { name: 'Til godkjenning' }).count()) await F.tilGodkjenning(p);
     const b = await fpsak(sak, { bruker: 'Birger Beslutter' });
-    await F.velgBehandling(b, 'Revurdering');
+    await F.velgBehandling(b, type);
     if (await b.getByRole('tab', { name: 'Godkjenning' }).count()) await F.godkjennVedtak(b);
     await F.lastPåNytt(b);
     console.log(sak, 'ETTER', JSON.stringify(await F.status(b)));

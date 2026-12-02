@@ -10,6 +10,10 @@
 #   Flere familier kan lages samtidig. Maven-oppstarten går én om gangen via låsen, og navnet må være nytt.
 set -euo pipefail
 source "$(dirname "$0")/felles.sh"
+if [[ $# -lt 2 ]]; then
+  echo "Bruk: [OKT=<økt>] [ANTALL=<n>] [FODT_UKER=<uker>] scripts/familie.sh <navn> <fodsel|termin> [auto|vent|ingen] [mor|far|begge]" >&2
+  exit 1
+fi
 NAVN=$1; FH=$2; IM=${3:-ingen}; SOKER=${4:-begge}; ANTALL=${ANTALL:-1}
 ROOT=$(cd "$(dirname "$0")/.." && pwd); AT=$(cd "$ROOT/../.." && pwd)
 STATE_ROOT="$ROOT/.state"

@@ -1,4 +1,4 @@
-// Leser familier laget med fp-autotest ManuellSoknad (se scripts/familie.sh). Fødselsnummer skrives aldri ut.
+// Leser familier laget med fp-autotest ManuellSoknad (se scripts/familie.sh).
 import fs from 'node:fs';
 import path from 'node:path';
 import { STATE_DIR } from './browser.mjs';
