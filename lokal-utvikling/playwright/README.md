@@ -64,6 +64,8 @@ OKT=B1 VIS=1 HOLD=1 node run.mjs scenarier/sjekk-sak.mjs B1 mor <sak>
 
 **Hvis synlig nettleser blokkeres (sandbox / manglende display)**: Hvis `VIS=1` feiler ved oppstart av Chromium på grunn av sandbox eller manglende display, skal agenten si tydelig fra til brukeren, gjengi feilmeldingen og oppgi kommandoen brukeren kan kjøre selv utenfor sandboxen. Ikke fall stille tilbake til headless.
 
+**Saksnummer etter innsending (for agenter)**: Vent høyst 30 sekunder på linjen `Inntektsmelding sendt` i familieloggen, med korte kall (timeout på høyst 45 sekunder per verktøykall). Kommer den ikke, slutter du å vente på loggen og henter saksnummeret fra oversikten i stedet: `O.sak(p)` uten saksnummer åpner første sak, og saksnummeret står i `url` (`/sak/<saksnummer>`). Bruk innloggingen `<familie>-<forelder>-oversikt` som `sjekk-sak.mjs` bruker. Si fra til brukeren om at inntektsmeldingen ikke er bekreftet sendt. Saken kan da stå på vent for inntektsmelding i fpsak.
+
 **Status underveis (for agenter)**: Gi brukeren korte tilbakemeldinger når noe tar tid, for eksempel hvis nye scenariofiler må skrives, testfamilier settes opp, eller flere steg kjøres etter hverandre.
 
 ## Standardscenarier
