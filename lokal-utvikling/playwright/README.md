@@ -33,7 +33,7 @@ OKT=B1 scripts/fodselshendelse.sh B1 <åååå-mm-dd>
 
 ## Økter
 
-All tilstand (familiefiler, innlogginger, logger) ligger i `.state/okter/<økt>/`. Ingenting skrives direkte i `.state/`.
+All tilstand (familiefiler, innlogginger, logger) ligger i `.state/okter/<økt>/` (bare innloggingslåsen `.innlogging-lock` ligger rett i `.state/`).
 
 - `scripts/familie.sh` lager økta. Uten `OKT` får økta familienavnet. Skriptet skriver ut `OKT=<økt>` til slutt.
 - `run.mjs`, `fodselshendelse.sh` og `stopp-familie.sh` krever `OKT`. Uten den stopper de og lister øktene som finnes.
@@ -64,9 +64,10 @@ OKT=B1 VIS=1 HOLD=1 node run.mjs scenarier/sjekk-sak.mjs B1 mor <sak>
 
 **Hvis synlig nettleser blokkeres (sandbox / manglende display)**: Hvis `VIS=1` feiler ved oppstart av Chromium på grunn av sandbox eller manglende display, skal agenten si tydelig fra til brukeren, gjengi feilmeldingen og oppgi kommandoen brukeren kan kjøre selv utenfor sandboxen. Ikke fall stille tilbake til headless.
 
-**Saksnummer etter innsending (for agenter)**: Vent høyst 30 sekunder på linjen `Inntektsmelding sendt` i familieloggen, med korte kall (timeout på høyst 45 sekunder per verktøykall). Kommer den ikke, slutter du å vente på loggen og kjører `scenarier/finn-saksnummer.mjs <familie> <forelder>` i stedet. Si fra til brukeren om at inntektsmeldingen ikke er bekreftet sendt. Saken kan da stå på vent for inntektsmelding i fpsak.
+## Regler for agenter
 
-**Status underveis (for agenter)**: Gi brukeren korte tilbakemeldinger når noe tar tid, for eksempel hvis nye scenariofiler må skrives, testfamilier settes opp, eller flere steg kjøres etter hverandre.
+- **Saksnummer etter innsending**: Vent høyst 30 sekunder på linjen `Inntektsmelding sendt` i familieloggen, med korte kall (timeout på høyst 45 sekunder per verktøykall). Kommer den ikke, slutter du å vente på loggen og kjører `scenarier/finn-saksnummer.mjs <familie> <forelder>` i stedet. Si fra til brukeren om at inntektsmeldingen ikke er bekreftet sendt. Saken kan da stå på vent for inntektsmelding i fpsak.
+- **Status underveis**: Gi brukeren korte tilbakemeldinger når noe tar tid, for eksempel hvis nye scenariofiler må skrives, testfamilier settes opp, eller flere steg kjøres etter hverandre.
 
 ## Standardscenarier
 
