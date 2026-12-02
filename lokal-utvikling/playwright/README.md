@@ -88,7 +88,11 @@ Kjør et scenario med `OKT=<økt> node run.mjs scenarier/<scenario>.mjs <argumen
 
 ## Egne scenarier
 
-Ikke lag engangsskript i midlertidige mapper. Gjenbruk `lib/` og legg midlertidige scenarier i `scenarier/lokalt/`. Mappa er git-ignorert. Et scenario kan for eksempel sende en søknad slik:
+Ikke lag engangsskript i midlertidige mapper. Gjenbruk `lib/` og legg egne scenarier i `scenarier/lokalt/`. Mappa er git-ignorert.
+
+Se etter et scenario du kan gjenbruke eller tilpasse i `scenarier/` og `scenarier/lokalt/` før du skriver et nytt. Lokale scenarier oppdateres ikke når frontend endres, så sjekk at de fortsatt virker. Gi nye scenarier et beskrivende filnavn og en kommentar på første linje om hva de gjør, slik at de er lette å finne neste gang. Et scenario som er nyttig for flere, kan flyttes til `scenarier/` med en PR.
+
+Et scenario kan for eksempel sende en søknad slik:
 
 ```js
 import * as S from '../../lib/soknad.mjs';
