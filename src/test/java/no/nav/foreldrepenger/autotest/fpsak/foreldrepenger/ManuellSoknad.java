@@ -54,6 +54,10 @@ class ManuellSoknad extends VerdikjedeTestBase {
 
     // -Dmanuell.mappe gir hver kjøring sin egen mappe, slik at flere kjøringer kan vente på inntektsmelding samtidig
     private static final Path MAPPE = Path.of(System.getProperty("manuell.mappe", "target/manuell-soknad"));
+    private static final String NAVN = Optional.ofNullable(System.getProperty("manuell.navn"))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .orElse(null);
     private static final Duration MAKS_VENTETID = Duration.ofHours(1);
 
     private final String kjøringId = UUID.randomUUID().toString();
@@ -79,7 +83,17 @@ class ManuellSoknad extends VerdikjedeTestBase {
             return "mor".equals(rolle) ? mor : far;
         }
 
+        String visningsnavn() {
+            if (NAVN != null) {
+                return id == null ? NAVN : NAVN + "-" + id;
+            }
+            return id;
+        }
+
         String etikett(String rolle) {
+            if (NAVN != null) {
+                return rolle + " i " + visningsnavn();
+            }
             return id == null ? rolle : rolle + " i familie " + id;
         }
     }
@@ -186,10 +200,10 @@ class ManuellSoknad extends VerdikjedeTestBase {
         if (!Files.exists(fil) || kjøringId.equals(Files.readString(fil).trim())) {
             return false;
         }
-        if (familie.id() == null) {
+        if (familie.visningsnavn() == null) {
             LOG.info("En ny ManuellSoknad-kjøring har startet, avslutter denne");
         } else {
-            LOG.info("En ny ManuellSoknad-kjøring har startet for familie {}, avslutter den", familie.id());
+            LOG.info("En ny ManuellSoknad-kjøring har startet for familie {}, avslutter den", familie.visningsnavn());
         }
         return true;
     }
@@ -323,7 +337,7 @@ class ManuellSoknad extends VerdikjedeTestBase {
                 .getFirst()
                 .startDato();
         søker.arbeidsgiver().sendInntektsmeldingerFP(saksnummer, startdato);
-        if (familie.id() == null) {
+        if (familie.visningsnavn() == null) {
             LOG.info("Inntektsmelding sendt for saksnummer {}", saksnummer.value());
         } else {
             LOG.info("Inntektsmelding sendt for {}, saksnummer {}", familie.etikett(rolle), saksnummer.value());

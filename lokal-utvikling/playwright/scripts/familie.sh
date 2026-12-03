@@ -122,7 +122,7 @@ printf '%s\n' "$NAVN" > "$LAS/eier"
 touch "$STATE"
 rydd_gamle_okter "$STATE_ROOT" "$STATE"
 
-ARGS=(-P utvikling -Dtest=ManuellSoknad -Dmanuell.familiehendelse=$FH -Dmanuell.mor=${MOR_INNTEKT:-arbeid} -Dmanuell.far=${FAR_INNTEKT:-arbeid} -Dmanuell.fodt.uker.siden=${FODT_UKER:-2} "-Dmanuell.mappe=$MAPPE" -Dmanuell.antall=$ANTALL)
+ARGS=(-P utvikling -Dtest=ManuellSoknad -Dmanuell.familiehendelse=$FH -Dmanuell.mor=${MOR_INNTEKT:-arbeid} -Dmanuell.far=${FAR_INNTEKT:-arbeid} -Dmanuell.fodt.uker.siden=${FODT_UKER:-2} "-Dmanuell.mappe=$MAPPE" "-Dmanuell.navn=$NAVN" -Dmanuell.antall=$ANTALL)
 cd "$AT"
 KLASSE=target/test-classes/no/nav/foreldrepenger/autotest/fpsak/foreldrepenger/ManuellSoknad.class
 KILDE=src/test/java/no/nav/foreldrepenger/autotest/fpsak/foreldrepenger/ManuellSoknad.java
@@ -179,7 +179,7 @@ for id in "${IDER[@]}"; do
   cp "$MAPPE/$id/familie.txt" "$STATE/familie-$NAVN-$id.txt"
   grep -vE '^(mor|far)=' "$STATE/familie-$NAVN-$id.txt" | sed "s/^/$NAVN-$id: /"
 done
-echo "Logg: $LOG (saksnummer: grep 'i familie <id>, saksnummer' $LOG)"
+echo "Logg: $LOG (saksnummer: grep 'i $NAVN-<id>, saksnummer' $LOG)"
 echo "Økt: OKT=$OKT (bruk den i alle kommandoene for denne familien)"
 if [ "$IM" != ingen ]; then
   echo "Familiene er klare. Ikke vent på BUILD SUCCESS i loggen: Maven-prosessen venter på søknadene i bakgrunnen (PID $MVN_PID). Stopp den med: OKT=$OKT scripts/stopp-familie.sh $NAVN"

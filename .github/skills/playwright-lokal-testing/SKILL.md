@@ -65,7 +65,7 @@ For agent runs with `VIS=1`, do not set `HOLD=1` unless the developer asks to ke
 
 ## Wait for the saksnummer
 
-After submitting a søknad, wait at most 30 seconds for `Inntektsmelding sendt` in the family log. Use short tool calls, with a timeout of at most 45 seconds per call. If the line does not appear, stop waiting for the log and run `scenarier/finn-saksnummer.mjs <familie> <forelder>` instead. Tell the developer that the inntektsmelding is not confirmed as sent and the sak may remain on hold for an inntektsmelding in fpsak.
+After submitting a søknad, wait at most 30 seconds for `Inntektsmelding sendt` in the family log (`.state/okter/<økt>/familie-<navn>.log`; the saksnummer is logged there, never in `familie-<navn>.txt`). Use short tool calls, with a timeout of at most 45 seconds per call. If the line does not appear, stop waiting for the log and run `scenarier/finn-saksnummer.mjs <familie> <forelder>` instead. Tell the developer that the inntektsmelding is not confirmed as sent and the sak may remain on hold for an inntektsmelding in fpsak.
 
 ## Progress and reporting
 

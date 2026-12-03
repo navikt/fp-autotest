@@ -12,6 +12,8 @@ if (!fil) {
     console.error('Bruk: node run.mjs scenarier/<fil>.mjs [argumenter]');
     process.exit(1);
 }
+const etikett = [path.basename(fil), ...args].join(' ');
+const startTid = Date.now();
 fs.mkdirSync(STATE_DIR, { recursive: true });
 fs.utimesSync(STATE_DIR, new Date(), new Date());
 const markør = path.join(STATE_DIR, `kjorer-${process.pid}.pid`);
@@ -64,7 +66,7 @@ const scenario = (await import(scenarioPath)).default;
 // Kjøringer som henger, stopper seg selv (kill er ikke tillatt i cplt). TIDSGRENSE i sekunder, standard 150 (300 med synlig nettleser).
 const tidsgrenseSek = Number(process.env.TIDSGRENSE ?? (erSynlig() ? 300 : 150));
 const tidsgrense = setTimeout(() => {
-    console.error(`TIDSGRENSE: scenarioet brukte mer enn ${tidsgrenseSek} s`);
+    console.error(`TIDSGRENSE [${etikett}]: scenarioet brukte mer enn ${tidsgrenseSek} s`);
     process.exit(2);
 }, 1000 * tidsgrenseSek);
 let feil;
@@ -75,6 +77,9 @@ try {
     feil = e;
 } finally {
     clearTimeout(tidsgrense);
+    const varighetSek = ((Date.now() - startTid) / 1000).toFixed(1);
+    if (feil) console.error(`FEILET [${etikett}] (${varighetSek}s): ${feil.message ?? feil}`);
+    else console.log(`OK [${etikett}] (${varighetSek}s)`);
     for (const s of åpne_) await s.lagreState().catch(() => {});
     const ventPåLukking = () => {
         const åpneSider = åpne_.map((s) => s.page).filter((p) => !p.isClosed());
