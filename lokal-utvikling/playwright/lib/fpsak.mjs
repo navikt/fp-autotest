@@ -118,6 +118,18 @@ export async function påVent(p, type = 'Revurdering', opt = {}) {
     return [b.venteårsak ?? 'på vent', b.frist && `til ${b.frist}`].filter(Boolean).join(' ');
 }
 
+// fpsak svarer HTTP 418 på /behandling/status for DELAYED, CANCELLED og HALTED (AsyncPollingStatus).
+// Bare HALTED og CANCELLED betyr at prosessen har stoppet. DELAYED betyr at en task venter på svar fra et annet
+// system (VENTER_SVAR) eller er planlagt senere, og behandlingen fortsetter av seg selv.
+// Svar som ikke kan tolkes, regnes som feil.
+function erProsessFeil(tekst) {
+    try {
+        return JSON.parse(tekst).status !== 'DELAYED';
+    } catch {
+        return true;
+    }
+}
+
 function formaterProsessFeil(tekst) {
     let j;
     try {
@@ -155,8 +167,14 @@ export async function ventPåBehandling(p, type = 'Revurdering', { nr = 0, uendr
             reject(feilFra418);
         };
     });
+    let varsletForsinket = false;
     const response = async (r) => {
-        if (r.status() === 418 && r.url().includes('/behandling/status')) avbryt418(await r.text().catch(() => ''));
+        if (r.status() !== 418 || !r.url().includes('/behandling/status')) return;
+        const tekst = await r.text().catch(() => '');
+        if (erProsessFeil(tekst)) return avbryt418(tekst);
+        // DELAYED: pollingen fortsetter, og uendret-grensen fanger en behandling som blir stående
+        if (!varsletForsinket) console.log('FORSINKET prosesstask (DELAYED), venter videre');
+        varsletForsinket = true;
     };
     p.on('response', response);
     try {
@@ -492,7 +510,7 @@ export function fangProsessFeil(p) {
     p.on('response', async (r) => {
         if (r.status() !== 418 || !r.url().includes('/behandling/status')) return;
         const tekst = await r.text().catch(() => '');
-        feil.add(formaterProsessFeil(tekst));
+        if (erProsessFeil(tekst)) feil.add(formaterProsessFeil(tekst));
     });
     return () => [...feil];
 }
