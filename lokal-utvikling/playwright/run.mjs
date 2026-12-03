@@ -47,6 +47,9 @@ const som = async (state, app, fnr, opt = {}) => {
 };
 // fpsak(sak, { bruker: 'Birger Beslutter' }) logger inn som en annen VTP-bruker med egen state.
 const fpsak = async (saksnummer, opt = {}) => {
+    if (!/^\d+$/.test(String(saksnummer ?? ''))) {
+        throw new Error(`Forventet saksnummer (f.eks. 302), fikk «${saksnummer ?? ''}». Slå opp med: OKT=<økt> node run.mjs scenarier/finn-saksnummer.mjs <familie> <forelder>`);
+    }
     const s = await åpne({
         state: opt.bruker ? `fpsak-${opt.bruker.split(' ')[0].toLowerCase()}` : 'fpsak',
         browser: await hentBrowser(),
