@@ -130,6 +130,34 @@ function erProsessFeil(tekst) {
     }
 }
 
+// Om behandlingen er ferdig prosessert, med samme kontrakt som Java-delen (BehandlingKlientFelles.getBehandlingHvisTilgjenglig):
+// behandling/status gir 303 når den er ferdig, 200 (PENDING) eller 418 DELAYED når en task fortsatt kjører eller venter,
+// og 418 HALTED/CANCELLED når en task har feilet (kaster da). Siden må vise saken.
+export async function ferdigProsessert(p, uuid) {
+    const { origin } = new URL(p.url());
+    const url = `${origin}/fpsak/api/behandling/status?uuid=${uuid}`;
+    const r = await p.request.get(url, { maxRedirects: 0 });
+    if (r.status() === 303) return true;
+    if (r.status() === 418) {
+        const tekst = await r.text().catch(() => '');
+        if (erProsessFeil(tekst)) throw new Error(`fpsak-prosesstask feilet (HTTP 418 på /behandling/status): ${formaterProsessFeil(tekst)}`);
+        return false;
+    }
+    if (r.ok()) return false;
+    throw new Error(`fpsak-API svarte HTTP ${r.status()} for ${url}: ${(await r.text().catch(() => '')).slice(0, 200)}`);
+}
+
+// Åpner behandlingen direkte på uuid. lastPåNytt holder ikke: er siden lastet før behandlingen fantes, peker URL-en
+// på en annen behandling, og «Velg behandling» vises ikke.
+async function visBehandling(p, uuid) {
+    const { origin, pathname } = new URL(p.url());
+    const sak = pathname.match(/fagsak\/(\d+)/)?.[1];
+    if (!sak) throw new Error(`Siden viser ikke en sak: ${pathname}`);
+    await p.goto(`${origin}/fagsak/${sak}/behandling/${uuid}/`, { waitUntil: 'domcontentloaded' });
+    await p.getByText('Behandlingsstatus').first().waitFor({ timeout: 15000 });
+    await p.locator('.navds-loader, .aksel-loader, [aria-busy="true"]').first().waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+}
+
 function formaterProsessFeil(tekst) {
     let j;
     try {
@@ -144,7 +172,9 @@ function formaterProsessFeil(tekst) {
     return [`${j.exceptionCauseClass}: ${j.exceptionCauseMessage}`, j.feilmelding, ...rammer].filter(Boolean).join('\n    ');
 }
 
-// Poller behandlingen (siden lastes på nytt) til den trenger noe eller er ferdig. Status og aksjonspunkt kommer fra API-et.
+// Poller behandlingen (siden lastes på nytt) til den trenger noe eller er ferdig. Status og aksjonspunkt kommer fra API-et,
+// og avsluttet/aksjonspunkt gis først når behandling/status sier at fpsak er ferdig med å prosessere (som i Java-delen).
+// Status fra siden leses fra behandlingen API-et fant (åpnes på uuid).
 // Gir { status (fra siden), api (behandlingFraApi), grunn, påVent }:
 //   avsluttet | fatte («Fatt vedtak») | godkjenning («Til godkjenning») | aksjonspunkt (åpent, se api.aksjonspunkt) |
 //   vent eller uendret: samme tilstand i `uendret` sjekker (FPSAK_UENDRET, standard 6, ca. 30 s med pause 5 s), 'vent' når
@@ -191,18 +221,26 @@ export async function ventPåBehandling(p, type = 'Revurdering', { nr = 0, uendr
                 const api = await behandlingFraApi(p, type, { nr });
                 if (avbrutt) throw feilFra418;
                 const vent = api?.påVent ? [api.venteårsak ?? 'på vent', api.frist && `til ${api.frist}`].filter(Boolean).join(' ') : null;
+                // Siden kan være lastet før behandlingen fantes og vise en annen behandling enn API-et. URL-en har uuid-en.
+                const sidenViserApi = !!api && p.url().includes(api.uuid);
+                // Som i Java-delen: bruk tilstanden først når fpsak har prosessert ferdig (behandling/status gir 303).
+                const ferdig = async () => !!api && (await ferdigProsessert(p, api.uuid));
                 // Siden kan allerede stå klar til vedtak fra en tidligere innlasting. Ikke last den på nytt før vi returnerer.
-                if (første && api && !vent && s.kanFatte) return { status: s, api, grunn: 'fatte' };
-                if (første && api && !vent && godkjenning) return { status: s, api, grunn: 'godkjenning' };
+                if (første && sidenViserApi && !vent && s.kanFatte && (await ferdig())) return { status: s, api, grunn: 'fatte' };
+                if (første && sidenViserApi && !vent && godkjenning && (await ferdig())) return { status: s, api, grunn: 'godkjenning' };
                 første = false;
                 const synkroniser = async () => {
-                    if (!polletSidenSidelast) return s;
+                    if (!polletSidenSidelast && sidenViserApi) return s;
+                    if (api) {
+                        await visBehandling(p, api.uuid);
+                        return status(p);
+                    }
                     await lastPåNytt(p);
                     await velgBehandling(p, type, { nr });
                     return status(p);
                 };
-                if (api?.status === 'AVSLU') return { status: await synkroniser(), api, grunn: 'avsluttet' };
-                if (!vent && api?.aksjonspunkt.length > 0) {
+                if (api?.status === 'AVSLU' && (await ferdig())) return { status: await synkroniser(), api, grunn: 'avsluttet' };
+                if (!vent && api?.aksjonspunkt.length > 0 && (await ferdig())) {
                     s = await synkroniser();
                     godkjenning = await p.getByRole('button', { name: 'Til godkjenning' }).count();
                     if (s.kanFatte) return { status: s, api, grunn: 'fatte' };
