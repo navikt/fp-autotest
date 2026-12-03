@@ -67,6 +67,13 @@ For agent runs with `VIS=1`, do not set `HOLD=1` unless the developer asks to ke
 
 After submitting a søknad, wait at most 30 seconds for `Inntektsmelding sendt` in the family log (`.state/okter/<økt>/familie-<navn>.log`; the saksnummer is logged there, never in `familie-<navn>.txt`). Use short tool calls, with a timeout of at most 45 seconds per call. If the line does not appear, stop waiting for the log and run `scenarier/finn-saksnummer.mjs <familie> <forelder>` instead. Tell the developer that the inntektsmelding is not confirmed as sent and the sak may remain on hold for an inntektsmelding in fpsak.
 
+## Verifying in fpsak
+
+When the prompt asks to verify, show, or check a søknad in fpsak, the behandling must not end up stuck «på vent» as its final state:
+
+- **Inntektsmelding**: Run `scripts/familie.sh` with `auto` (not `ingen`) so inntektsmelding is sent automatically and the behandling does not stay on vent waiting for inntektsmelding.
+- **Tidlig søknad**: Unless the developer explicitly asks for it, never let the first uttaksdag be more than 3 weeks in the future (fpsak puts the behandling on vent when it is more than 4 weeks ahead). Termindato and fødselsdato may be later. Watch out for far/medmor starting after mødrekvoten and custom plans with a late start. If a behandling still ends up on vent for tidlig søknad, run `OKT=<økt> node run.mjs scenarier/gjenoppta-behandling.mjs <sak>` before checking or showing it in fpsak.
+
 ## Progress and reporting
 
 Give the developer brief status updates when a step takes time, for example while writing scenario files, starting families, or running several steps in sequence. When reporting test results, say whether the Vite server or Docker image was used.
