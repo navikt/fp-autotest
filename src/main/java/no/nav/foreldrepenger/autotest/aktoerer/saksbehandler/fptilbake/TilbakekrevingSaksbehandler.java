@@ -315,7 +315,10 @@ public class TilbakekrevingSaksbehandler {
      * gjenopptatt, vil den bare returnere behandlingen før prosesseringene er ferdig. Må legge inn noe spesiallokikk for håndtering av dette.
      */
     private Behandling ventTilBehandlingErFerdigProsessertOgReturner(UUID behandlinguuid) {
-        return Vent.på(() -> behandlingerKlient.hentBehandlingHvisTilgjenglig(behandlinguuid), () -> {
+        return Vent.på(() -> {
+            var b = behandlingerKlient.hentBehandlingHvisTilgjenglig(behandlinguuid);
+            return b == null || BehandlingStatus.IVERKSETTER_VEDTAK.equals(b.status) ? null : b;
+        }, () -> {
             var prosessTasker = hentProsesstaskerForBehandling(behandlinguuid);
             var prosessTaskList = new StringBuilder();
             for (ProsessTaskDataDto prosessTaskListItemDto : prosessTasker) {

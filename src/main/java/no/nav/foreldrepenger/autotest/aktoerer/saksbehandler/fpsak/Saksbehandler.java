@@ -373,7 +373,10 @@ public class Saksbehandler {
      * gjenopptatt, vil den bare returnere behandlingen før prosesseringene er ferdig. Må legge inn noe spesiallokikk for håndtering av dette.
      */
     private Behandling ventTilBehandlingErFerdigProsessertOgReturner(UUID behandlinguuid, int behandlingId) {
-        return Vent.på(() -> behandlingerKlient.hentBehandlingHvisTilgjenglig(behandlinguuid), () -> {
+        return Vent.på(() -> {
+            var b = behandlingerKlient.hentBehandlingHvisTilgjenglig(behandlinguuid);
+            return b == null || BehandlingStatus.IVERKSETTER_VEDTAK.equals(b.status) ? null : b;
+        }, () -> {
             var prosessTasker = hentProsesstaskerForBehandling(behandlingId);
             var prosessTaskList = new StringBuilder();
             for (ProsessTaskDataDto prosessTaskListItemDto : prosessTasker) {
