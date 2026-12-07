@@ -250,6 +250,11 @@ services:
         {
             "apis": [
                 {
+                    "path": "/rest/api/testscenarios",
+                    "scopes": "api://vtp.teamforeldrepenger.vtp/.default",
+                    "url": "http://vtp:8060"
+                },
+                {
                     "path": "/fpsak/api",
                     "scopes": "api://vtp.teamforeldrepenger.fpsak/.default",
                     "url": "http://fpsak:8080"
@@ -321,6 +326,11 @@ services:
         {
             "apis": [
                 {
+                    "path": "/rest/api/testscenarios",
+                    "scopes": "api://vtp.teamforeldrepenger.vtp/.default",
+                    "url": "http://vtp:8060"
+                },
+                {
                     "path": "/fplos/api",
                     "scopes": "api://vtp.teamforeldrepenger.fplos/.default",
                     "url": "http://fplos:8080"
@@ -373,6 +383,11 @@ services:
       PROXY_CONFIG: |
         {
             "apis": [
+                {
+                    "path": "/rest/api/testscenarios",
+                    "scopes": "api://vtp.teamforeldrepenger.vtp/.default",
+                    "url": "http://vtp:8060"
+                },
                 {
                     "path": "/fpmottak/api",
                     "scopes": "api://vtp.teamforeldrepenger.fpmottak/.default",
