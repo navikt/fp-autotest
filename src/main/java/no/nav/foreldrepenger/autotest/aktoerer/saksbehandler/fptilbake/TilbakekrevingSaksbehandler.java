@@ -5,6 +5,7 @@ import static no.nav.foreldrepenger.autotest.klienter.fpsak.behandlinger.dto.beh
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -322,9 +323,9 @@ public class TilbakekrevingSaksbehandler {
             var prosessTasker = hentProsesstaskerForBehandling(behandlinguuid);
             var prosessTaskList = new StringBuilder();
             for (ProsessTaskDataDto prosessTaskListItemDto : prosessTasker) {
-                prosessTaskList.append(prosessTaskListItemDto.getTaskType())
+                prosessTaskList.append(prosessTaskListItemDto.taskType())
                         .append(" - ")
-                        .append(prosessTaskListItemDto.getStatus())
+                        .append(prosessTaskListItemDto.status())
                         .append("\n");
             }
             return "Behandling status var ikke klar men har ikke feilet\n" + prosessTaskList;
@@ -333,14 +334,13 @@ public class TilbakekrevingSaksbehandler {
 
     private List<ProsessTaskDataDto> hentProsesstaskerForBehandling(UUID behandlingsuuid) {
         return prosesstaskKlient.prosesstaskMedKlarEllerVentStatus().stream()
-                .filter(p -> Objects.equals(behandlingsuuid.toString(), p.getTaskParametre().getProperty("behandlingId")))
+                .filter(p -> Objects.equals(behandlingsuuid.toString(), p.taskParametre().getProperty("behandlingId")))
                 .toList();
     }
 
     //Batch trigger
     public void startAutomatiskBehandlingBatch(int autopunkt){
-        var prosessTaskOpprettInputDto = new ProsessTaskOpprettInputDto();
-        prosessTaskOpprettInputDto.setTaskType("batch.automatisk.saksbehandling");
+        var prosessTaskOpprettInputDto = new ProsessTaskOpprettInputDto("batch.automatisk.saksbehandling", Map.of());
         prosesstaskKlient.create(prosessTaskOpprettInputDto);
     }
 

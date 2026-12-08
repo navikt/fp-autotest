@@ -37,8 +37,7 @@ public class ProsesstaskKlientFelles implements ProsessTaskKlient {
     }
 
     private static List<ProsessTaskStatus> getStatusFilterDto() {
-        return List.of(ProsessTaskStatus.FEILET, ProsessTaskStatus.VENTER_SVAR, ProsessTaskStatus.SUSPENDERT,
-                ProsessTaskStatus.VETO, ProsessTaskStatus.KLAR);
+        return List.of(ProsessTaskStatus.FEILET, ProsessTaskStatus.VENTER_SVAR, ProsessTaskStatus.KLAR);
     }
 
     @Override
