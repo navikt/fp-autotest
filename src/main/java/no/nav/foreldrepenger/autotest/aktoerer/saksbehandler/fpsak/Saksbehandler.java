@@ -380,9 +380,9 @@ public class Saksbehandler {
             var prosessTasker = hentProsesstaskerForBehandling(behandlingId);
             var prosessTaskList = new StringBuilder();
             for (ProsessTaskDataDto prosessTaskListItemDto : prosessTasker) {
-                prosessTaskList.append(prosessTaskListItemDto.getTaskType())
+                prosessTaskList.append(prosessTaskListItemDto.taskType())
                         .append(" - ")
-                        .append(prosessTaskListItemDto.getStatus())
+                        .append(prosessTaskListItemDto.status())
                         .append("\n");
             }
             return "Behandling status var ikke klar men har ikke feilet\n" + prosessTaskList;
@@ -392,7 +392,7 @@ public class Saksbehandler {
     private List<ProsessTaskDataDto> hentProsesstaskerForBehandling(int behandlingId) {
         return prosesstaskKlient.alleProsesstaskPåBehandling()
                 .stream()
-                .filter(p -> Objects.equals(String.valueOf(behandlingId), p.getTaskParametre().getProperty("behandlingId")))
+                .filter(p -> Objects.equals(String.valueOf(behandlingId), p.taskParametre().getProperty("behandlingId")))
                 .toList();
     }
 
