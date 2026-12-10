@@ -497,12 +497,12 @@ async function flyttResten(p, flytt = true) {
     if (flytt && !(await valg.count())) console.log('ADVARSEL: «Endre og flytt resten av planen» ble ikke vist, resten av planen er ikke flyttet');
     if (await valg.count()) {
         await valg.check();
-        await p.getByRole('button', { name: 'Legg til', exact: true }).click();
+        await p.getByRole('button', { name: /^(Legg til|Lagre)$/ }).first().click();
         await valg.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
     }
 }
 
-// Klikker «Ferdig, legg til» (liste) eller «Fortsett»/«Legg til» (kalender). Står skjemaet fortsatt åpent, kastes valideringsfeilene.
+// Klikker «Ferdig, legg til» (liste) eller «Fortsett»/«Lagre» (kalender, «Legg til» før TFP-7290). Står skjemaet fortsatt åpent, kastes valideringsfeilene.
 async function ferdig(p, knappNavn = /Ferdig, legg til/) {
     const knapp = p.getByRole('button', { name: knappNavn }).first();
     await knapp.click();
@@ -610,7 +610,7 @@ export async function leggTilPeriode(p, { fom, tom, forelder = 'MOR', konto = 'F
             if (await hvor.count()) await hvor.check();
         }
     }
-    await ferdig(p, kalender ? /^(Fortsett|Legg til)$/ : /Ferdig, legg til/);
+    await ferdig(p, kalender ? /^(Fortsett|Lagre|Legg til)$/ : /Ferdig, legg til/);
     await flyttResten(p, flytt);
 }
 
@@ -629,7 +629,7 @@ export async function leggTilUtsettelse(p, { fom, tom, årsak = 'Sykdom', flytt 
         await velgDatoerIKalender(p, fom, tom);
         await p.getByRole('button', { name: /Utsettelse/ }).first().click();
         await p.getByLabel('Velg hvorfor du skal utsette').selectOption({ label: årsak });
-        await ferdig(p, /^Legg til$/);
+        await ferdig(p, /^(Lagre|Legg til)$/);
     } else {
         await åpneLeggTil(p, fom, tom);
         await p.getByLabel('Utsettelse', { exact: true }).check();
@@ -646,7 +646,7 @@ export async function leggTilPause(p, { fom, tom, morsAktivitet = 'Arbeid', flyt
         await velgDatoerIKalender(p, fom, tom);
         await p.getByRole('button', { name: 'Legg til pause' }).first().click();
         await p.getByLabel('Hva gjør mor i denne perioden?').selectOption({ label: morsAktivitet });
-        await ferdig(p, /^Legg til$/);
+        await ferdig(p, /^(Lagre|Legg til)$/);
     } else {
         await åpneLeggTil(p, fom, tom);
         await p.getByLabel('Pause', { exact: true }).check();
