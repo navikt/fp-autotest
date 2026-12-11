@@ -270,8 +270,8 @@ public class Saksbehandler {
                 return null; // Vi har matchede behandlinger, men ikke av forventet antall!
             }, "Saken har ikke fått behandling av type: " + behandlingstype);
 
-            // 2) Hvis vi venter på en REVURDERING og behandling er køet, men ikke gjennopptatt venter vi til AP 7011 er utført.
-            if (BehandlingType.REVURDERING.equals(behandlingstype) && erBehandlingKøetOgIkkeGjenopptatt(behandling.uuid)) {
+            // 2) Hvis vi venter og behandling er køet, men ikke gjenopptatt venter vi til AP 7011 er utført.
+            if (erBehandlingKøetOgIkkeGjenopptatt(behandling.uuid)) {
                 Vent.på(() -> behandlingerKlient.hentAlleAksjonspunkter(behandling.uuid)
                         .stream()
                         .filter(aksjonspunkt -> aksjonspunkt.getDefinisjon().equals(AUTO_KØET_BEHANDLING))
