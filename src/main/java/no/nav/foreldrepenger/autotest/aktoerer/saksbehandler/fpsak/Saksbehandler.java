@@ -323,15 +323,21 @@ public class Saksbehandler {
      */
     public void ventTilBehandlingsstatus(BehandlingStatus forventetStatus) {
         debugBehandlingsstatus(forventetStatus, valgtBehandling.uuid);
-        venterPåFerdigProssesseringOgOppdaterBehandling(valgtBehandling.uuid, valgtBehandling.id);
-        var behandlingsstatus = getBehandlingsstatus();
-        if (forventetStatus.equals(behandlingsstatus)) {
-            return;
-        }
-        throw new IllegalStateException(String.format(
-                "Behandlingsstatus for behandling %s på fagsak %s var ikke %s, men var %s." + "Har følgende aksjonspunkt: \n%s",
-                valgtBehandling.uuid, valgtFagsak.saksnummer(), forventetStatus, behandlingsstatus,
-                valgtBehandling.getAksjonspunkt()));
+        // Behandlingen kan bli køet (7011) etter at den er valgt. Da venter vi til den er dekøet
+        Vent.på(() -> {
+            venterPåFerdigProssesseringOgOppdaterBehandling(valgtBehandling.uuid, valgtBehandling.id);
+            var behandlingsstatus = getBehandlingsstatus();
+            if (forventetStatus.equals(behandlingsstatus)) {
+                return true;
+            }
+            if (erBehandlingKøetOgIkkeGjenopptatt(valgtBehandling.uuid)) {
+                return false;
+            }
+            throw new IllegalStateException(String.format(
+                    "Behandlingsstatus for behandling %s på fagsak %s var ikke %s, men var %s." + "Har følgende aksjonspunkt: \n%s",
+                    valgtBehandling.uuid, valgtFagsak.saksnummer(), forventetStatus, behandlingsstatus,
+                    valgtBehandling.getAksjonspunkt()));
+        }, () -> "Behandling " + valgtBehandling.uuid + " er fortsatt køet (7011) og har ikke fått status " + forventetStatus);
     }
 
     protected void refreshBehandling() {
