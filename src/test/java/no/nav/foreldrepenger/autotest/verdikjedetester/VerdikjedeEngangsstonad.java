@@ -18,6 +18,7 @@ import no.nav.foreldrepenger.autotest.klienter.fpsak.behandlinger.dto.aksjonspun
 import no.nav.foreldrepenger.autotest.klienter.fpsak.behandlinger.dto.aksjonspunktbekreftelse.avklarfakta.VurderMedlemskapsvilkårForutgåendeBekreftelse;
 import no.nav.foreldrepenger.autotest.klienter.fpsak.historikk.dto.DokumentTag;
 import no.nav.foreldrepenger.autotest.klienter.fpsak.historikk.dto.HistorikkType;
+import no.nav.foreldrepenger.autotest.util.vent.Vent;
 import no.nav.foreldrepenger.generator.familie.generator.FamilieGenerator;
 import no.nav.foreldrepenger.generator.Landkoder;
 import no.nav.foreldrepenger.generator.soknad.maler.SøknadEngangsstønadMaler;
@@ -102,7 +103,10 @@ class VerdikjedeEngangsstonad extends VerdikjedeTestBase {
         saksbehandler.bekreftAksjonspunkt(new VurderMedlemskapsvilkårForutgåendeBekreftelse());
         foreslårOgFatterVedtakVenterTilAvsluttetBehandling(saksnummer, false, false);
 
-        var esSakEtterVedtak = mor.innsyn().hentEsSakUtenÅpenBehandling(saksnummer);
+        var esSakEtterVedtak = Vent.på(() -> {
+            var sak = mor.innsyn().hentEsSakUtenÅpenBehandling(saksnummer);
+            return sak.sakAvsluttet() ? sak : null;
+        }, "Sak ble ikke avsluttet i innsyn for sak " + saksnummer);
         assertThat(esSakEtterVedtak.saksnummer().value()).isEqualTo(saksnummer.value());
         assertThat(esSakEtterVedtak.sakAvsluttet()).isTrue();
         assertThat(esSakEtterVedtak.åpenBehandling()).isNull();
